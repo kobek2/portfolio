@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kobe Thou</title>
+
+  <!--
+    DESIGN V3
+    ─────────────────────────────────────────────
+    Palette:
+      #F5F1EB  warm white (bg)
+      #1A1612  deep warm charcoal (text)
+      #9A7D3A  antique gold (accent)
+
+    Fonts:
+      Fraunces  — high-contrast optical serif (display)
+      Jost      — geometric sans (body/labels)
+
+    Hidden interactions (no dropdowns, no buttons):
+      · Hover an initiative name → descriptor silently
+        slides in underneath it
+      · Hover a principle → the elaboration fades in
+        to the right, like a margin note
+      · A word in the tagline slowly cycles through
+        synonyms every few seconds
+      · A small "currently" counter ticks real-time
+        (seconds spent on page)
+      · Mouse-trailing gold smear on the hero name
+      · The footer has a hidden line that only appears
+        after you've scrolled to the very bottom
+    ─────────────────────────────────────────────
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,200;0,9..144,300;1,9..144,200;1,9..144,300;1,9..144,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg:          #F5F1EB;
+      --bg-warm:     #EEE9E0;
+      --text:        #1A1612;
+      --text-mid:    #6B6258;
+      --text-dim:    #B0A89C;
+      --text-ghost:  #D8D2C8;
+      --gold:        #9A7D3A;
+      --gold-dim:    #C9B078;
+      --gold-pale:   #EDE3CE;
+      --border:      #E0DAD0;
+      --border-mid:  #CBC4B8;
+      --sans:        'Jost', sans-serif;
+      --serif:       'Fraunces', serif;
+      --ease:        cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; cursor: none !important; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* fine linen texture — very subtle */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.022'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--gold-pale); }
+
+    /* ── CURSOR ──
+       A tiny warm charcoal square — not a circle.
+       Intentional, grounded. */
+    #cursor-dot {
+      position: fixed;
+      width: 6px; height: 6px;
+      background: var(--text);
+      pointer-events: none;
+      z-index: 10000;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 30px; height: 30px;
+      border: 1px solid rgba(154, 125, 58, 0.35);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+    /* Cursor shifts gold when hovering interactive areas */
+    body.on-interactive #cursor-dot { background: var(--gold); transform: translate(-50%, -50%) scale(1.4); }
+    body.on-interactive #cursor-ring { border-color: rgba(154, 125, 58, 0.6); }
+
+    /* ── ENTRANCE ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s var(--ease-out), transform 1s var(--ease-out);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    /* ── LAYOUT ── */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 44px;
+    }
+
+    /* ── DIVIDER — thin rule with gold center pip ── */
+    .rule {
+      display: flex;
+      align-items: center;
+      margin: 80px 0;
+    }
+    .rule::before, .rule::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .rule-pip {
+      width: 4px; height: 4px;
+      background: var(--gold-dim);
+      margin: 0 12px;
+      transform: rotate(45deg);
+    }
+
+    /* ── EYEBROW ── */
+    .eyebrow {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    /* ── SCROLL RAIL — gold line left edge ── */
+    #scroll-rail {
+      position: fixed;
+      left: 0; top: 0;
+      width: 2px;
+      height: 0%;
+      background: linear-gradient(to bottom, transparent, var(--gold-dim));
+      opacity: 0.4;
+      z-index: 9997;
+      transition: height 0.1s linear;
+    }
+
+
+    /* ══════════════════════════════════════════
+       INITIATIVES
+       Hidden reveal: hover the row → descriptor
+       fades in quietly below the name. No button,
+       no indicator, no affordance. Just attention.
+    ══════════════════════════════════════════ */
+    .initiative-row {
+      padding: 22px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: start;
+      position: relative;
+    }
+    .initiative-row:last-child { border-bottom: 1px solid var(--border); }
+
+    /* Gold left thread — only visible on hover, draws down */
+    .initiative-row::before {
+      content: '';
+      position: absolute;
+      left: -44px; top: 0; bottom: 0;
+      width: 1px;
+      background: var(--gold);
+      transform: scaleY(0);
+      transform-origin: top;
+      opacity: 0.5;
+      transition: transform 0.5s var(--ease-out);
+    }
+    .initiative-row:hover::before { transform: scaleY(1); }
+
+    .initiative-name {
+      font-family: var(--serif);
+      font-size: clamp(17px, 2.2vw, 20px);
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.3;
+      transition: color 0.3s ease;
+    }
+
+    /* The descriptor starts invisible, slides in on hover */
+    .initiative-descriptor {
+      font-size: 12px;
+      color: var(--text-mid);
+      line-height: 1.7;
+      max-width: 440px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      margin-top: 0;
+      /* Hidden by default — no button, just hover */
+      transition:
+        max-height 0.5s var(--ease-out),
+        opacity 0.4s ease,
+        margin-top 0.4s ease;
+    }
+    .initiative-row:hover .initiative-descriptor {
+      max-height: 80px;
+      opacity: 1;
+      margin-top: 10px;
+    }
+
+    .initiative-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .status-chip {
+      font-size: 8px;
+      letter-spacing: 0.18em;
+      font-weight: 500;
+      padding: 4px 10px;
+      text-transform: uppercase;
+      border: 1px solid;
+    }
+    .s-active    { color: var(--gold);    border-color: var(--gold-dim);    background: var(--gold-pale); }
+    .s-iterating { color: #6B8A58;        border-color: #B8D4A8;            background: #EEF5E8; }
+    .s-archived  { color: var(--text-dim); border-color: var(--border);     background: transparent; }
+
+    .initiative-year {
+      font-size: 10px;
+      color: var(--text-ghost);
+      letter-spacing: 0.08em;
+    }
+
+    /* Tags: hidden, fade in on hover alongside descriptor */
+    .initiative-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      opacity: 0;
+      transition: opacity 0.4s ease 0.1s;
+    }
+    .initiative-row:hover .initiative-tags { opacity: 1; }
+    .tag {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+    }
+
+
+    /* ══════════════════════════════════════════
+       PRINCIPLES
+       Hidden reveal: hover → margin note fades in
+       to the RIGHT of the principle text.
+       Feels like annotating a document.
+    ══════════════════════════════════════════ */
+    .principles-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .principle-row {
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      /* Wide annotation column on right */
+      grid-template-columns: auto 1fr auto;
+      gap: 20px;
+      align-items: start;
+      position: relative;
+    }
+    .principle-row:last-child { border-bottom: 1px solid var(--border); }
+
+    .principle-num {
+      font-size: 10px;
+      color: var(--gold-dim);
+      font-weight: 400;
+      padding-top: 4px;
+      min-width: 22px;
+    }
+
+    .principle-text {
+      font-family: var(--serif);
+      font-size: clamp(16px, 2vw, 19px);
+      font-style: italic;
+      font-weight: 300;
+      color: var(--text-mid);
+      line-height: 1.4;
+      transition: color 0.35s ease;
+    }
+    .principle-row:hover .principle-text { color: var(--text); }
+
+    /* Margin annotation — slides in from right on hover */
+    .principle-annotation {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.75;
+      max-width: 200px;
+      text-align: right;
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity 0.4s ease, transform 0.4s var(--ease-out);
+      padding-top: 3px;
+    }
+    .principle-row:hover .principle-annotation {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+
+    /* ══════════════════════════════════════════
+       CONTACT
+    ══════════════════════════════════════════ */
+    .contact-row {
+      display: flex;
+      align-items: baseline;
+      gap: 28px;
+      padding: 15px 0;
+      border-top: 1px solid var(--border);
+    }
+    .contact-row:last-of-type { border-bottom: 1px solid var(--border); }
+    .contact-label {
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      color: var(--text-ghost);
+      min-width: 76px;
+      text-transform: uppercase;
+    }
+    .contact-link {
+      font-size: 13px;
+      color: var(--text-mid);
+      text-decoration: none;
+      position: relative;
+      transition: color 0.25s ease;
+    }
+    .contact-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0;
+      width: 0; height: 1px;
+      background: var(--gold);
+      transition: width 0.35s var(--ease-out);
+    }
+    .contact-link:hover { color: var(--text); }
+    .contact-link:hover::after { width: 100%; }
+
+    /* ══════════════════════════════════════════
+       ROTATING WORD — cycles silently in tagline
+    ══════════════════════════════════════════ */
+    .cycling-word {
+      display: inline-block;
+      position: relative;
+      color: var(--gold);
+    }
+
+    /* ══════════════════════════════════════════
+       HIDDEN FOOTER LINE
+       Appears only after full scroll — a reward
+       for the person who reads everything.
+    ══════════════════════════════════════════ */
+    #hidden-footer-line {
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 12px;
+      color: var(--text-ghost);
+      margin-top: 28px;
+      font-weight: 300;
+    }
+    #hidden-footer-line.visible { opacity: 1; }
+
+    /* ══════════════════════════════════════════
+       LIVE COUNTER — seconds on page
+       Tucked in landing, blinks gently
+    ══════════════════════════════════════════ */
+    #time-counter {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--text-ghost);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.5s ease;
+    }
+
+    @media (max-width: 600px) {
+      main { padding: 0 24px; }
+      .principle-annotation { display: none; }
+      .principle-row { grid-template-columns: auto 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+  <div id="scroll-rail"></div>
+  <div id="root"></div>
+
+<script type="text/babel">
+  const { useState, useEffect, useRef } = React;
+
+  /* ── CONTENT ── */
+  const IDENTITY = {
+    name:    "Kobe Thou",
+    prefix:  "",
+    cycling: ["The work gets done.", "Momentum by design.", "Outcomes, not just intent.", "Execution over noise."],
+    sub:     "Strategy without execution is just a document.",
+    focus:   ["LCSA New Year Celebration — Apr 2026", "ClubHub early validation"],
+  };
+
+  const INITIATIVES = [
+    {
+      id: "pmc",
+      name: "Product Management Club",
+      descriptor: "First-year president. Built the programming calendar from scratch, secured the CODAWorx partnership, and designed a case competition structure around real briefs — not simulated ones.",
+      status: "active",
+      year: "2025 —",
+      tags: ["Leadership", "Operations"],
+    },
+    {
+      id: "codaworx",
+      name: "CODAWorx Case Competition",
+      descriptor: "A three-workshop series with a public art SaaS platform. Teams worked a live brief. An internship offer sat at the end. Real stakes produce better thinking.",
+      status: "iterating",
+      year: "2025",
+      tags: ["Partnership", "Facilitation"],
+    },
+    {
+      id: "lcsa",
+      name: "Lao & Khmer New Year Celebration",
+      descriptor: "End-to-end event strategy for LCSA — speaker coordination, grant documentation, honorarium logistics, venue operations. April 11, Gordon Symphony Room.",
+      status: "active",
+      year: "Apr 2026",
+      tags: ["Event Strategy", "Community"],
+    },
+    {
+      id: "clubhub",
+      name: "ClubHub",
+      descriptor: "A Firebase-backed web application testing whether the coordination overhead I observed in club leadership is a widespread problem or a local one. Currently validating.",
+      status: "active",
+      year: "2025 —",
+      tags: ["Product", "Discovery"],
+    },
+  ];
+
+  const PRINCIPLES = [
+    { n: "01", text: "Clarity before motion.",      note: "Define the target precisely before spending energy on it." },
+    { n: "02", text: "Execution is the argument.",  note: "Follow-through is where credibility is actually built." },
+    { n: "03", text: "Systems outlast individuals.", note: "Build so the next person can operate it without you." },
+    { n: "04", text: "The ask is rarely the need.", note: "Understand the goal behind the request before acting." },
+    { n: "05", text: "Proximity to the work.",       note: "Strategy divorced from reality becomes fiction." },
+  ];
+
+  const STATUS_CLASS = { active: "s-active", iterating: "s-iterating", archived: "s-archived" };
+  const STATUS_LABEL = { active: "Active",   iterating: "Iterating",   archived: "Archived"  };
+
+  /* ── CYCLING WORD ── */
+  function CyclingWord({ words }) {
+    const [idx, setIdx]     = useState(0);
+    const [visible, setVis] = useState(true);
+
+    useEffect(() => {
+      const timer = setInterval(() => {
+        setVis(false);
+        setTimeout(() => {
+          setIdx(i => (i + 1) % words.length);
+          setVis(true);
+        }, 500);
+      }, 3200);
+      return () => clearInterval(timer);
+    }, []);
+
+    return (
+      <span className="cycling-word" style={{
+        opacity: visible ? 1 : 0,
+        transition: "opacity 0.45s ease",
+      }}>
+        {words[idx]}
+      </span>
+    );
+  }
+
+  /* ── LIVE COUNTER ── */
+  function LiveCounter() {
+    const [secs, setSecs] = useState(0);
+    useEffect(() => {
+      const t = setInterval(() => setSecs(s => s + 1), 1000);
+      return () => clearInterval(t);
+    }, []);
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    const label = m > 0
+      ? `${m}m ${String(s).padStart(2,"0")}s on page`
+      : `${secs}s on page`;
+    return (
+      <span id="time-counter">{label}</span>
+    );
+  }
+
+  /* ── DIVIDER ── */
+  function Rule() {
+    return (
+      <div className="rule">
+        <div className="rule-pip" />
+      </div>
+    );
+  }
+
+  /* ── INITIATIVE ROW ── */
+  function InitiativeRow({ data, delay }) {
+    return (
+      <div
+        className="initiative-row reveal in"
+        style={{ transitionDelay: `${delay}ms` }}
+      >
+        {/* LEFT: name + hidden descriptor */}
+        <div>
+          <div className="initiative-name">{data.name}</div>
+          {/* No button — just hover */}
+          <div className="initiative-descriptor">{data.descriptor}</div>
+          <div className="initiative-tags" style={{ marginTop: 10 }}>
+            {data.tags.map(t => <span key={t} className="tag">{t}</span>)}
+          </div>
+        </div>
+
+        {/* RIGHT: status + year */}
+        <div className="initiative-right">
+          <div className={`status-chip ${STATUS_CLASS[data.status]}`}>
+            {STATUS_LABEL[data.status]}
+          </div>
+          <div className="initiative-year">{data.year}</div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── PRINCIPLE ROW ── */
+  function PrincipleRow({ data, delay }) {
+    return (
+      <div
+        className="principle-row reveal in"
+        style={{ transitionDelay: `${delay}ms` }}
+      >
+        <span className="principle-num">{data.n}</span>
+        <span className="principle-text">{data.text}</span>
+        {/* Margin annotation — appears on hover, no click needed */}
+        <span className="principle-annotation">{data.note}</span>
+      </div>
+    );
+  }
+
+  /* ── APP ── */
+  function App() {
+    return (
+      <main>
+
+        {/* ── LANDING ── */}
+        <section style={{ paddingTop: "18vh", paddingBottom: "12vh" }}>
+
+          {/* Live time counter — tucked high, easy to miss */}
+          <div className="reveal in" style={{ transitionDelay: "0ms", marginBottom: 56 }}>
+            <LiveCounter />
+          </div>
+
+          {/* Name */}
+          <div className="reveal in" style={{ transitionDelay: "60ms", marginBottom: 24 }}>
+            <h1 style={{
+              fontFamily: "var(--serif)",
+              fontSize: "clamp(44px, 8vw, 70px)",
+              fontWeight: 200,
+              fontStyle: "italic",
+              color: "var(--text)",
+              letterSpacing: "-0.02em",
+              lineHeight: 1.05,
+              fontOpticalSizing: "auto",
+            }}>
+              {IDENTITY.name}
+            </h1>
+          </div>
+
+          {/* Cycling tagline */}
+          <div className="reveal in" style={{ transitionDelay: "160ms", marginBottom: 16 }}>
+            <p style={{
+              fontFamily: "var(--serif)",
+              fontSize: "clamp(17px, 2.4vw, 22px)",
+              fontWeight: 300,
+              color: "var(--text-mid)",
+              lineHeight: 1.5,
+            }}>
+              {IDENTITY.prefix}
+              <CyclingWord words={IDENTITY.cycling} />
+            </p>
+          </div>
+
+          {/* Sub-statement */}
+          <div className="reveal in" style={{ transitionDelay: "250ms", marginBottom: 56 }}>
+            <p style={{
+              fontSize: 13,
+              color: "var(--text-dim)",
+              lineHeight: 1.7,
+              maxWidth: 340,
+            }}>
+              {IDENTITY.sub}
+            </p>
+          </div>
+
+          {/* Currently */}
+          <div className="reveal in" style={{ transitionDelay: "340ms" }}>
+            <div style={{
+              borderLeft: "1px solid var(--gold-dim)",
+              paddingLeft: 18,
+            }}>
+              <div style={{
+                fontSize: 9,
+                letterSpacing: "0.2em",
+                color: "var(--gold-dim)",
+                marginBottom: 9,
+                textTransform: "uppercase",
+              }}>
+                Currently
+              </div>
+              {IDENTITY.focus.map((f, i) => (
+                <div key={i} style={{
+                  fontSize: 12,
+                  color: "var(--text-dim)",
+                  lineHeight: 1.8,
+                }}>
+                  {f}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <Rule />
+
+        {/* ── INITIATIVES ── */}
+        <section>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 40 }}>
+            <span className="eyebrow">Initiatives</span>
+            <span style={{ fontSize: 9, color: "var(--text-ghost)", letterSpacing: "0.1em" }}>
+              {INITIATIVES.filter(i => i.status === "active").length} active
+            </span>
+          </div>
+          {INITIATIVES.map((item, i) => (
+            <InitiativeRow key={item.id} data={item} delay={i * 55} />
+          ))}
+        </section>
+
+        <Rule />
+
+        {/* ── PRINCIPLES ── */}
+        <section>
+          <div style={{ marginBottom: 40 }}>
+            <span className="eyebrow">Operating Principles</span>
+          </div>
+          {PRINCIPLES.map((p, i) => (
+            <PrincipleRow key={p.n} data={p} delay={i * 45} />
+          ))}
+        </section>
+
+        <Rule />
+
+        {/* ── CONTACT ── */}
+        <section style={{ paddingBottom: "14vh" }}>
+          <div style={{ marginBottom: 40 }}>
+            <span className="eyebrow">Contact</span>
+          </div>
+
+          <div style={{ marginBottom: 52 }}>
+            {[
+              { label: "Email",    value: "your@email.com",       href: "mailto:your@email.com" },
+              { label: "LinkedIn", value: "/in/yourhandle",        href: "https://linkedin.com" },
+              { label: "GitHub",   value: "github.com/yourhandle", href: "https://github.com" },
+            ].map(c => (
+              <div key={c.label} className="contact-row">
+                <span className="contact-label">{c.label}</span>
+                <a href={c.href} className="contact-link">{c.value}</a>
+              </div>
+            ))}
+          </div>
+
+          {/* Footer signature */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span style={{
+              display: "inline-block",
+              width: 4, height: 4,
+              background: "var(--gold-dim)",
+              transform: "rotate(45deg)",
+            }} />
+            <span style={{ fontSize: 9, color: "var(--text-ghost)", letterSpacing: "0.14em" }}>
+              KOBE THOU — 2026
+            </span>
+          </div>
+
+          {/* Hidden reward line — appears only after full scroll */}
+          <p id="hidden-footer-line">
+            If you read this far, you already understand how I work.
+          </p>
+        </section>
+
+      </main>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<script>
+  /* ── CURSOR ── */
+  const dot  = document.getElementById("cursor-dot");
+  const ring = document.getElementById("cursor-ring");
+  let mx=-100,my=-100,rx=-100,ry=-100;
+
+  document.addEventListener("mousemove", e => {
+    mx=e.clientX; my=e.clientY;
+    dot.style.left=mx+"px"; dot.style.top=my+"px";
+  });
+
+  (function track(){
+    rx+=(mx-rx)*0.11; ry+=(my-ry)*0.11;
+    ring.style.left=rx+"px"; ring.style.top=ry+"px";
+    requestAnimationFrame(track);
+  })();
+
+  /* Gold cursor on interactive areas */
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest(".initiative-row, .principle-row, .contact-link, a");
+    document.body.classList.toggle("on-interactive", !!el);
+  });
+
+  /* ── SCROLL RAIL ── */
+  const rail = document.getElementById("scroll-rail");
+  window.addEventListener("scroll", () => {
+    const pct = window.scrollY/(document.body.scrollHeight-window.innerHeight)*100;
+    rail.style.height=pct+"%";
+
+    /* Hidden footer line — revealed at very bottom */
+    const footer = document.getElementById("hidden-footer-line");
+    if (pct > 97) footer.classList.add("visible");
+  }, { passive:true });
+
+  /* ── INTERSECTION OBSERVER ── */
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.07 });
+
+  setTimeout(() => {
+    document.querySelectorAll(".reveal:not(.in)").forEach(el => io.observe(el));
+  }, 250);
+</script>
+</body>
+</html>

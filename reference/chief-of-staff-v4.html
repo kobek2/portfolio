@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ko Douangmala</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg:           #F5F1EB;
+      --bg-warm:      #EEE9E0;
+      --text:         #141210;
+      --text-mid:     #48403A;
+      --text-dim:     #7A7168;
+      --text-ghost:   #B8B0A6;
+      --gold:         #9A7D3A;
+      --gold-dim:     #C9B078;
+      --gold-pale:    #EDE3CE;
+      --border:       #E0DAD0;
+      --border-mid:   #CBC4B8;
+      --sans:         'DM Sans', sans-serif;
+      --serif:        'Libre Baskerville', serif;
+      --ease-out:     cubic-bezier(0.16, 1, 0.3, 1);
+      /* Content lives in a centered band with breathing room on both sides */
+      --content-max:  1080px;
+      --gutter:       clamp(28px, 5vw, 80px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; cursor: none !important; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 400;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Linen grain */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.022'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--gold-pale); }
+
+    /* ── CURSOR ── */
+    #cursor-dot {
+      position: fixed;
+      width: 6px; height: 6px;
+      background: var(--text);
+      pointer-events: none;
+      z-index: 10000;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 30px; height: 30px;
+      border: 1px solid rgba(154, 125, 58, 0.35);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: border-color 0.2s ease;
+    }
+    body.on-interactive #cursor-dot  { background: var(--gold); transform: translate(-50%,-50%) scale(1.5); }
+    body.on-interactive #cursor-ring { border-color: rgba(154,125,58,0.65); }
+
+    /* ── SCROLL RAIL ── */
+    #scroll-rail {
+      position: fixed;
+      left: 0; top: 0;
+      width: 2px;
+      height: 0%;
+      background: linear-gradient(to bottom, transparent, var(--gold-dim));
+      opacity: 0.4;
+      z-index: 9997;
+    }
+
+    /* ── ENTRANCE ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s var(--ease-out), transform 1s var(--ease-out);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    /* ── WRAPPER — the single width constraint used everywhere ── */
+    .wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    /* ── RULE ── */
+    .rule {
+      display: flex;
+      align-items: center;
+      margin: 80px 0;
+    }
+    .rule::before, .rule::after { content:''; flex:1; height:1px; background: var(--border); }
+    .rule-pip {
+      width: 4px; height: 4px;
+      background: var(--gold-dim);
+      margin: 0 14px;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    /* ── EYEBROW ── */
+    .eyebrow {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    /* ── TIME COUNTER ── */
+    #time-counter {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--text-ghost);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ════════════════════════════════════════════════
+       LANDING — two-column grid:
+       Left  (60%): name + tagline + sub
+       Right (40%): currently + live counter
+
+       This uses the full viewport width properly.
+       The columns breathe against each other naturally.
+    ════════════════════════════════════════════════ */
+    .landing-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: clamp(40px, 6vw, 100px);
+      align-items: end;
+      padding-top: clamp(80px, 16vh, 160px);
+      padding-bottom: clamp(60px, 10vh, 120px);
+    }
+
+    .landing-right {
+      padding-bottom: 8px; /* align with last text baseline */
+    }
+
+    /* ════════════════════════════════════════════════
+       INITIATIVES
+       On wider screens: initiative name stretches,
+       descriptor is visually to the right on hover.
+    ════════════════════════════════════════════════ */
+    .initiative-row {
+      padding: 26px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 32px;
+      align-items: start;
+      position: relative;
+    }
+    .initiative-row:last-child { border-bottom: 1px solid var(--border); }
+
+    /* Gold left thread — draws down from top on hover */
+    .initiative-row::before {
+      content: '';
+      position: absolute;
+      left: calc(-1 * var(--gutter));
+      top: 0; bottom: 0;
+      width: 1px;
+      background: var(--gold);
+      transform: scaleY(0);
+      transform-origin: top;
+      opacity: 0.5;
+      transition: transform 0.5s var(--ease-out);
+    }
+    .initiative-row:hover::before { transform: scaleY(1); }
+
+    .initiative-name {
+      font-family: var(--serif);
+      font-size: clamp(18px, 2vw, 23px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.3;
+      transition: color 0.3s ease;
+    }
+
+    /* PMC row gets a subtle arrow hint on hover — only clickable row */
+    .initiative-row.clickable .initiative-name::after {
+      content: ' →';
+      font-size: 0.75em;
+      color: var(--gold-dim);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .initiative-row.clickable:hover .initiative-name::after { opacity: 1; }
+    .initiative-row.clickable { cursor: none; }
+
+    .initiative-descriptor {
+      font-size: 13px;
+      color: var(--text-mid);
+      line-height: 1.75;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      margin-top: 0;
+      max-width: 520px;
+      font-weight: 400;
+      transition:
+        max-height 0.5s var(--ease-out),
+        opacity 0.4s ease,
+        margin-top 0.4s ease;
+    }
+    .initiative-row:hover .initiative-descriptor {
+      max-height: 100px;
+      opacity: 1;
+      margin-top: 11px;
+    }
+
+    .initiative-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      padding-top: 3px;
+    }
+
+    .status-chip {
+      font-size: 8px;
+      letter-spacing: 0.18em;
+      font-weight: 500;
+      padding: 4px 10px;
+      text-transform: uppercase;
+      border: 1px solid;
+    }
+    .s-active    { color: var(--gold);    border-color: var(--gold-dim); background: var(--gold-pale); }
+    .s-iterating { color: #6B8A58;        border-color: #B8D4A8;         background: #EEF5E8; }
+    .s-archived  { color: var(--text-dim);border-color: var(--border);   background: transparent; }
+
+    .initiative-year { font-size: 10px; color: var(--text-ghost); letter-spacing: 0.08em; }
+
+    .initiative-tags {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      opacity: 0;
+      transition: opacity 0.4s ease 0.1s;
+    }
+    .initiative-row:hover .initiative-tags { opacity: 1; }
+
+    .tag {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+    }
+
+    /* ════════════════════════════════════════════════
+       PRINCIPLES — wider = more room for annotation
+    ════════════════════════════════════════════════ */
+    .principle-row {
+      padding: 22px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 32px 1fr minmax(0, 240px);
+      gap: 24px;
+      align-items: start;
+    }
+    .principle-row:last-child { border-bottom: 1px solid var(--border); }
+
+    .principle-num { font-size: 10px; color: var(--gold-dim); font-weight: 400; padding-top: 4px; }
+
+    .principle-text {
+      font-family: var(--serif);
+      font-size: clamp(16px, 1.8vw, 20px);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--text-mid);
+      line-height: 1.4;
+      transition: color 0.35s ease;
+    }
+    .principle-row:hover .principle-text { color: var(--text); }
+
+    .principle-annotation {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.8;
+      text-align: right;
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity 0.4s ease, transform 0.4s var(--ease-out);
+      padding-top: 4px;
+      font-weight: 400;
+    }
+    .principle-row:hover .principle-annotation { opacity: 1; transform: translateX(0); }
+
+    /* ════════════════════════════════════════════════
+       CONTACT
+    ════════════════════════════════════════════════ */
+    .contact-row {
+      display: flex;
+      align-items: baseline;
+      gap: 32px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border);
+    }
+    .contact-row:last-of-type { border-bottom: 1px solid var(--border); }
+    .contact-label { font-size: 9px; letter-spacing: 0.22em; color: var(--text-ghost); min-width: 80px; text-transform: uppercase; }
+    .contact-link {
+      font-size: 13px; color: var(--text-mid);
+      text-decoration: none; position: relative;
+      transition: color 0.25s ease;
+    }
+    .contact-link::after {
+      content: ''; position: absolute; bottom: -2px; left: 0;
+      width: 0; height: 1px; background: var(--gold);
+      transition: width 0.35s var(--ease-out);
+    }
+    .contact-link:hover { color: var(--text); }
+    .contact-link:hover::after { width: 100%; }
+
+    /* ── HIDDEN FOOTER ── */
+    #hidden-footer-line {
+      opacity: 0;
+      transition: opacity 1.4s ease;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 13px;
+      color: var(--text-ghost);
+      margin-top: 32px;
+      font-weight: 300;
+    }
+    #hidden-footer-line.visible { opacity: 1; }
+
+    /* ════════════════════════════════════════════════
+       CASE STUDY PAGE
+    ════════════════════════════════════════════════ */
+    #case-study-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 5000;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.65s var(--ease-out);
+    }
+    #case-study-overlay.open { transform: translateY(0); }
+
+    .case-study-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      background: none;
+      border: none;
+      padding: 0;
+      margin-bottom: 64px;
+      transition: color 0.25s ease;
+    }
+    .case-study-back:hover { color: var(--gold); }
+    .case-study-back:hover .case-study-back-arrow { transform: translateX(-4px); }
+    .case-study-back-arrow { font-size: 14px; transition: transform 0.25s ease; }
+
+    /* Metadata strip */
+    .case-meta {
+      display: flex;
+      gap: 48px;
+      flex-wrap: wrap;
+      padding: 22px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 72px;
+    }
+    .case-meta-item label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      color: var(--text-ghost);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .case-meta-item span { font-size: 13px; color: var(--text-mid); }
+
+    /* ── SECTION BLOCK
+       The core layout unit: numbered heading + two-column body.
+       Left: narrative prose. Right: sidebar card(s).
+    ── */
+    .cs-section {
+      margin-bottom: 88px;
+    }
+
+    /* Numbered heading row: "01 / Context & Background" */
+    .cs-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 36px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cs-num {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: var(--text-ghost);
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+    .cs-slash {
+      font-size: 13px;
+      color: var(--border-mid);
+      flex-shrink: 0;
+    }
+    .cs-title {
+      font-family: var(--serif);
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 400;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    /* Two-column body: prose left, sidebar right */
+    .cs-body {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 48px;
+      align-items: start;
+    }
+
+    /* Prose column */
+    .cs-prose p {
+      font-size: 15px;
+      color: var(--text-mid);
+      line-height: 1.9;
+      margin-bottom: 20px;
+      font-weight: 400;
+    }
+    .cs-prose p:last-child { margin-bottom: 0; }
+    .cs-prose strong { color: var(--text); font-weight: 500; }
+    .cs-prose em { font-style: italic; }
+
+    /* Sidebar column — stacks multiple cards */
+    .cs-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Sidebar card */
+    .cs-card {
+      border: 1px solid var(--border);
+      background: var(--bg-warm);
+      padding: 20px 22px;
+    }
+    .cs-card-label {
+      font-size: 8px;
+      letter-spacing: 0.22em;
+      color: var(--text-ghost);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cs-card ul {
+      list-style: none;
+      padding: 0; margin: 0;
+    }
+    .cs-card ul li {
+      font-size: 12.5px;
+      color: var(--text-mid);
+      line-height: 1.7;
+      padding-left: 14px;
+      position: relative;
+      margin-bottom: 7px;
+    }
+    .cs-card ul li:last-child { margin-bottom: 0; }
+    .cs-card ul li::before {
+      content: '·';
+      position: absolute;
+      left: 0;
+      color: var(--gold-dim);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .cs-card ul li strong { color: var(--text); font-weight: 500; }
+
+    /* Stat / highlight card variant */
+    .cs-card.highlight {
+      background: var(--gold-pale);
+      border-color: var(--gold-dim);
+    }
+    .cs-card.highlight .cs-card-label { border-color: var(--gold-dim); color: var(--gold); }
+
+    /* Card grid — 3 columns, for gaps / outcomes */
+    .cs-card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 36px;
+    }
+    .cs-grid-card {
+      border: 1px solid var(--border);
+      background: var(--bg-warm);
+      padding: 24px 20px;
+    }
+    .cs-grid-card-icon {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    .cs-grid-card-title {
+      font-family: var(--serif);
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .cs-grid-card-body {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.7;
+    }
+
+    /* Outcome stats row */
+    .cs-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+      margin-top: 36px;
+    }
+    .cs-stat {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+    .cs-stat-value {
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .cs-stat-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 780px) {
+      .cs-body { grid-template-columns: 1fr; }
+      .cs-sidebar { order: -1; }
+      .cs-card-grid { grid-template-columns: 1fr; }
+      .cs-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Callout block */
+    .cs-callout {
+      border-left: 2px solid var(--gold-dim);
+      background: var(--gold-pale);
+      padding: 20px 24px;
+      margin: 28px 0;
+      max-width: 640px;
+    }
+    .cs-callout-label {
+      font-size: 8px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .cs-callout-text {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.7;
+      font-weight: 400;
+    }
+    .cs-callout.neutral {
+      background: var(--bg-warm);
+      border-left-color: var(--border-mid);
+    }
+    .cs-callout.neutral .cs-callout-label { color: var(--text-dim); }
+
+    /* Insight numbered cards */
+    .cs-insights { display: flex; flex-direction: column; gap: 2px; margin: 28px 0; max-width: 640px; }
+    .cs-ins {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 16px;
+      transition: border-color 0.25s ease;
+    }
+    .cs-ins:hover { border-color: var(--border-mid); }
+    .cs-ins-n {
+      font-family: var(--serif);
+      font-size: 30px;
+      color: var(--text-ghost);
+      line-height: 1;
+      padding-top: 2px;
+    }
+    .cs-ins-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+    .cs-ins-body { font-size: 13px; color: var(--text-mid); line-height: 1.75; }
+
+    /* Decision table */
+    .cs-decision { margin: 28px 0; }
+    .cs-decision-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+    }
+    .cs-decision-header > div {
+      background: var(--bg-warm);
+      padding: 10px 16px;
+      font-size: 8px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-ghost);
+      font-weight: 500;
+    }
+    .cs-decision-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+      margin-top: 2px;
+    }
+    .cs-decision-cell {
+      background: #FAFAF7;
+      padding: 20px 16px;
+    }
+    .cs-decision-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+    .cs-decision-body { font-size: 12.5px; color: var(--text-mid); line-height: 1.7; }
+    .cs-badge {
+      display: inline-block;
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      margin-top: 10px;
+      font-weight: 500;
+    }
+    .cs-badge-yes { background: var(--gold-pale); color: var(--gold); border: 1px solid var(--gold-dim); }
+    .cs-badge-no  { background: var(--bg-warm); color: var(--text-ghost); border: 1px solid var(--border); }
+
+    /* Artifact / doc block */
+    .cs-artifact { border: 1px solid var(--border); margin: 28px 0; max-width: 640px; overflow: hidden; }
+    .cs-artifact-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 16px;
+      background: var(--bg-warm);
+      border-bottom: 1px solid var(--border);
+    }
+    .cs-artifact-name { font-size: 10px; color: var(--text-mid); letter-spacing: 0.06em; }
+    .cs-artifact-date { font-size: 10px; color: var(--text-ghost); }
+    .cs-artifact-body {
+      padding: 20px 18px;
+      font-size: 12.5px;
+      color: var(--text-mid);
+      line-height: 1.85;
+      white-space: pre-wrap;
+      background: white;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* Timeline */
+    .cs-tl { position: relative; margin: 28px 0; max-width: 640px; }
+    .cs-tl-line {
+      position: absolute; left: 14px; top: 8px; bottom: 0;
+      width: 1px; background: var(--border);
+    }
+    .cs-tl-item { padding: 0 0 30px 46px; position: relative; }
+    .cs-tl-item:last-child { padding-bottom: 0; }
+    .cs-tl-dot {
+      position: absolute; left: 8px; top: 4px;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1.5px solid var(--border-mid);
+    }
+    .cs-tl-item.done .cs-tl-dot { background: var(--gold); border-color: var(--gold); }
+    .cs-tl-when { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-ghost); margin-bottom: 4px; font-weight: 500; }
+    .cs-tl-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+    .cs-tl-body { font-size: 13px; color: var(--text-mid); line-height: 1.75; }
+
+    /* Results strip */
+    .cs-results {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: 2px; background: var(--border);
+      border: 1px solid var(--border); margin: 28px 0;
+    }
+    .cs-r-tile { background: var(--bg-warm); padding: 28px 18px; text-align: center; }
+    .cs-r-num {
+      font-family: var(--serif);
+      font-size: 44px; font-weight: 400;
+      line-height: 1; margin-bottom: 8px;
+      color: var(--gold);
+    }
+    .cs-r-num.alt { color: var(--text-mid); }
+    .cs-r-label { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); line-height: 1.55; }
+
+    /* Results table */
+    .cs-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 28px 0; }
+    .cs-table thead th {
+      font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--text-ghost); text-align: left;
+      padding: 10px 14px; background: var(--bg-warm);
+      border-bottom: 1px solid var(--border-mid);
+      font-weight: 500;
+    }
+    .cs-table tbody td {
+      padding: 13px 14px; border-bottom: 1px solid var(--border);
+      color: var(--text-mid); line-height: 1.5; vertical-align: top;
+    }
+    .cs-table tbody tr:last-child td { border-bottom: none; }
+    .cs-table tbody td:first-child { font-weight: 500; color: var(--text); }
+    .cs-table .good { color: #4A7A58; font-weight: 500; }
+    .cs-table .prog { color: var(--gold); font-weight: 500; }
+
+    /* Reflection 2-col grid */
+    .cs-ref-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin: 28px 0; max-width: 640px;
+    }
+    .cs-ref-card { border: 1px solid var(--border); padding: 20px; }
+    .cs-ref-card.learned { background: #F0F5EF; border-color: #C0D4B8; }
+    .cs-ref-card.diff    { background: var(--gold-pale); border-color: var(--gold-dim); }
+    .cs-ref-label {
+      font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 9px; font-weight: 500;
+    }
+    .cs-ref-card.learned .cs-ref-label { color: #4A7A58; }
+    .cs-ref-card.diff    .cs-ref-label { color: var(--gold); }
+    .cs-ref-text { font-size: 13px; color: var(--text-mid); line-height: 1.78; }
+
+    /* Nav bar for case study */
+    .cs-nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px var(--gutter);
+      max-width: var(--content-max);
+      margin: 0 auto;
+      background: rgba(245,241,235,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .cs-nav-links { display: flex; gap: 24px; }
+    .cs-nav-links a {
+      font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text-dim); text-decoration: none; transition: color 0.2s ease;
+    }
+    .cs-nav-links a:hover { color: var(--text); }
+
+    /* Progress bar */
+    #cs-progress {
+      position: fixed; top: 0; left: 0; height: 2px;
+      background: var(--gold); width: 0%; z-index: 200;
+      transition: width 0.08s linear;
+    }
+
+    @media (max-width: 780px) {
+      .cs-decision-header, .cs-decision-row { grid-template-columns: 1fr; }
+      .cs-results { grid-template-columns: repeat(2,1fr); }
+      .cs-ref-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .landing-grid { grid-template-columns: 1fr; gap: 48px; }
+      .principle-row { grid-template-columns: 28px 1fr; }
+      .principle-annotation { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cs-progress"></div>
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+  <div id="scroll-rail"></div>
+
+  <!-- Case study overlay — slides up from bottom -->
+  <div id="case-study-overlay">
+    <div id="case-study-content"></div>
+  </div>
+
+  <div id="root"></div>
+
+<script type="text/babel">
+  const { useState, useEffect } = React;
+
+  /* ══ CONTENT ══ */
+  const IDENTITY = {
+    name:    "Ko Douangmala",
+    cycling: ["The work gets done.", "Momentum by design.", "Outcomes, not just intent.", "Execution over noise."],
+    sub:     "Strategy without execution is just a document.",
+    focus:   ["LCSA New Year Celebration — Apr 2026", "ClubHub early validation"],
+  };
+
+  const INITIATIVES = [
+    {
+      id: "pmc",
+      name: "Product Management Club",
+      descriptor: "First-year president. Built the programming calendar from scratch, secured the CODAWorx partnership, designed a case competition structure around real briefs.",
+      status: "active",
+      year: "2025 —",
+      tags: ["Leadership", "Operations"],
+      caseStudy: true, // ← this row links to a case study page
+    },
+    {
+      id: "codaworx",
+      name: "CODAWorx Case Competition",
+      descriptor: "A three-workshop series with a public art SaaS platform. Teams worked a live brief. An internship offer sat at the end. Real stakes produce better thinking.",
+      status: "iterating",
+      year: "2025",
+      tags: ["Partnership", "Facilitation"],
+    },
+    {
+      id: "lcsa",
+      name: "Lao & Khmer New Year Celebration",
+      descriptor: "End-to-end event strategy for LCSA — speaker coordination, grant documentation, honorarium logistics, venue operations. April 11, Gordon Symphony Room.",
+      status: "active",
+      year: "Apr 2026",
+      tags: ["Event Strategy", "Community"],
+    },
+    {
+      id: "clubhub",
+      name: "ClubHub",
+      descriptor: "A Firebase-backed web application testing whether the coordination overhead observed in club leadership is a widespread problem or a local one.",
+      status: "active",
+      year: "2025 —",
+      tags: ["Product", "Discovery"],
+    },
+  ];
+
+  const PRINCIPLES = [
+    { n: "01", text: "Clarity before motion.",        note: "Define the target before spending energy on it." },
+    { n: "02", text: "Execution is the argument.",    note: "Follow-through is where credibility is built." },
+    { n: "03", text: "Systems outlast individuals.",   note: "Build so the next person can run it without you." },
+    { n: "04", text: "The ask is rarely the need.",   note: "Understand the goal behind the request first." },
+    { n: "05", text: "Proximity to the work.",         note: "Strategy divorced from reality becomes fiction." },
+  ];
+
+  const STATUS_CLASS = { active: "s-active", iterating: "s-iterating", archived: "s-archived" };
+  const STATUS_LABEL = { active: "Active",   iterating: "Iterating",   archived: "Archived"  };
+
+  /* ══ CYCLING WORD ══ */
+  function CyclingWord({ words }) {
+    const [idx, setIdx] = useState(0);
+    const [vis, setVis] = useState(true);
+    useEffect(() => {
+      const t = setInterval(() => {
+        setVis(false);
+        setTimeout(() => { setIdx(i => (i+1) % words.length); setVis(true); }, 480);
+      }, 3400);
+      return () => clearInterval(t);
+    }, []);
+    return <span className="cycling-word" style={{ opacity: vis ? 1 : 0, transition: "opacity 0.45s ease" }}>{words[idx]}</span>;
+  }
+
+  /* ══ LIVE COUNTER ══ */
+  function LiveCounter() {
+    const [s, setS] = useState(0);
+    useEffect(() => { const t = setInterval(() => setS(x => x+1), 1000); return () => clearInterval(t); }, []);
+    const label = s < 60 ? `${s}s on page` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,"0")}s on page`;
+    return <span id="time-counter">{label}</span>;
+  }
+
+  /* ══ RULE ══ */
+  function Rule() {
+    return <div className="rule"><div className="rule-pip"/></div>;
+  }
+
+  /* ══ INITIATIVE ROW ══ */
+  function InitiativeRow({ data, delay, onCaseStudyOpen }) {
+    const isClickable = !!data.caseStudy;
+    const handleClick = () => { if (isClickable) onCaseStudyOpen(); };
+
+    return (
+      <div
+        className={`initiative-row reveal in ${isClickable ? "clickable" : ""}`}
+        style={{ transitionDelay: `${delay}ms` }}
+        onClick={handleClick}
+      >
+        <div>
+          <div className="initiative-name">{data.name}</div>
+          <div className="initiative-descriptor">{data.descriptor}</div>
+          <div className="initiative-tags" style={{ marginTop: 10 }}>
+            {data.tags.map(t => <span key={t} className="tag">{t}</span>)}
+          </div>
+        </div>
+        <div className="initiative-right">
+          <div className={`status-chip ${STATUS_CLASS[data.status]}`}>{STATUS_LABEL[data.status]}</div>
+          <div className="initiative-year">{data.year}</div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ══ PRINCIPLE ROW ══ */
+  function PrincipleRow({ data, delay }) {
+    return (
+      <div className="principle-row reveal in" style={{ transitionDelay: `${delay}ms` }}>
+        <span className="principle-num">{data.n}</span>
+        <span className="principle-text">{data.text}</span>
+        <span className="principle-annotation">{data.note}</span>
+      </div>
+    );
+  }
+
+  /* ══ APP ══ */
+  function App() {
+    const [caseOpen, setCaseOpen] = useState(false);
+
+    // Drive the overlay via class (smoother than re-rendering)
+    useEffect(() => {
+      const el = document.getElementById("case-study-overlay");
+      if (caseOpen) {
+        el.classList.add("open");
+        window.scrollTo(0, 0); // scroll overlay to top on open
+      } else {
+        el.classList.remove("open");
+      }
+    }, [caseOpen]);
+
+    return (
+      <div>
+        {/* ════ MAIN PAGE ════ */}
+        <div className="wrap">
+
+          {/* ── LANDING ── */}
+          <section className="landing-grid">
+
+            {/* LEFT: identity */}
+            <div>
+              <div className="reveal in" style={{ transitionDelay: "0ms", marginBottom: 52 }}>
+                <LiveCounter />
+              </div>
+              <div className="reveal in" style={{ transitionDelay: "60ms", marginBottom: 22 }}>
+                <h1 style={{
+                  fontFamily: "var(--serif)",
+                  fontSize: "clamp(34px, 5vw, 58px)",
+                  fontWeight: 400,
+                  fontStyle: "normal",
+                  color: "var(--text)",
+                  letterSpacing: "-0.01em",
+                  lineHeight: 1.15,
+                }}>
+                  {IDENTITY.name}
+                </h1>
+              </div>
+              <div className="reveal in" style={{ transitionDelay: "140ms", marginBottom: 14 }}>
+                <p style={{
+                  fontFamily: "var(--serif)",
+                  fontSize: "clamp(17px, 2vw, 22px)",
+                  fontWeight: 400,
+                  fontStyle: "italic",
+                  color: "var(--text-mid)",
+                  lineHeight: 1.5,
+                }}>
+                  <CyclingWord words={IDENTITY.cycling} />
+                </p>
+              </div>
+              <div className="reveal in" style={{ transitionDelay: "230ms" }}>
+                <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.75, maxWidth: 360, fontWeight: 400 }}>
+                  {IDENTITY.sub}
+                </p>
+              </div>
+            </div>
+
+            {/* RIGHT: currently */}
+            <div className="landing-right reveal in" style={{ transitionDelay: "320ms" }}>
+              <div style={{ borderLeft: "1px solid var(--gold-dim)", paddingLeft: 20 }}>
+                <div style={{ fontSize: 9, letterSpacing: "0.2em", color: "var(--gold-dim)", marginBottom: 12, textTransform: "uppercase" }}>
+                  Currently
+                </div>
+                {IDENTITY.focus.map((f, i) => (
+                  <div key={i} style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.85, fontWeight: 400 }}>{f}</div>
+                ))}
+                <div style={{ marginTop: 36, fontSize: 9, letterSpacing: "0.14em", color: "var(--text-ghost)", textTransform: "uppercase" }}>
+                  UW–Madison · 2026
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <Rule />
+
+          {/* ── INITIATIVES ── */}
+          <section>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 44 }}>
+              <span className="eyebrow">Initiatives</span>
+              <span style={{ fontSize: 9, color: "var(--text-ghost)", letterSpacing: "0.1em" }}>
+                {INITIATIVES.filter(i => i.status === "active").length} active
+              </span>
+            </div>
+            {INITIATIVES.map((item, i) => (
+              <InitiativeRow key={item.id} data={item} delay={i * 55} onCaseStudyOpen={() => setCaseOpen(true)} />
+            ))}
+          </section>
+
+          <Rule />
+
+          {/* ── PRINCIPLES ── */}
+          <section>
+            <div style={{ marginBottom: 44 }}>
+              <span className="eyebrow">Operating Principles</span>
+            </div>
+            {PRINCIPLES.map((p, i) => (
+              <PrincipleRow key={p.n} data={p} delay={i * 45} />
+            ))}
+          </section>
+
+          <Rule />
+
+          {/* ── CONTACT ── */}
+          <section style={{ paddingBottom: "14vh" }}>
+            <div style={{ marginBottom: 44 }}>
+              <span className="eyebrow">Contact</span>
+            </div>
+            <div style={{ marginBottom: 56 }}>
+              {[
+                { label: "Email",    value: "your@email.com",        href: "mailto:your@email.com" },
+                { label: "LinkedIn", value: "/in/yourhandle",         href: "https://linkedin.com" },
+                { label: "GitHub",   value: "github.com/yourhandle",  href: "https://github.com" },
+              ].map(c => (
+                <div key={c.label} className="contact-row">
+                  <span className="contact-label">{c.label}</span>
+                  <a href={c.href} className="contact-link">{c.value}</a>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ display:"inline-block", width:4, height:4, background:"var(--gold-dim)", transform:"rotate(45deg)" }}/>
+              <span style={{ fontSize: 9, color: "var(--text-ghost)", letterSpacing: "0.14em" }}>KO DOUANGMALA — 2026</span>
+            </div>
+            <p id="hidden-footer-line">If you read this far, you already understand how I work.</p>
+          </section>
+
+        </div>
+
+        {/* ════ CASE STUDY PAGE ════
+            Mounted in the overlay div via portal-like injection.
+            In Next.js this becomes /app/initiatives/pmc/page.tsx
+        ════ */}
+        <PMCCaseStudy onClose={() => setCaseOpen(false)} />
+      </div>
+    );
+  }
+
+  /* ══ PMC CASE STUDY ══
+     This renders into #case-study-content via the overlay.
+     Replace the placeholder sections with your actual writing.
+  ══ */
+  function PMCCaseStudy({ onClose }) {
+    useEffect(() => {
+      const el = document.getElementById("case-study-content");
+      const root = ReactDOM.createRoot(el);
+      root.render(<CaseStudyContent onClose={onClose} />);
+    }, [onClose]);
+    return null;
+  }
+
+  function CaseStudyContent({ onClose }) {
+    useEffect(() => {
+      // Progress bar for the overlay scroll
+      const overlay = document.getElementById("case-study-overlay");
+      const bar = document.getElementById("cs-progress");
+      const onScroll = () => {
+        const pct = overlay.scrollTop / (overlay.scrollHeight - overlay.clientHeight) * 100;
+        if (bar) bar.style.width = pct + "%";
+      };
+      overlay.addEventListener("scroll", onScroll, { passive: true });
+      return () => overlay.removeEventListener("scroll", onScroll);
+    }, []);
+
+    return (
+      <div>
+        {/* Sticky nav */}
+        <div style={{
+          position: "sticky", top: 0, zIndex: 100,
+          background: "rgba(245,241,235,0.95)",
+          backdropFilter: "blur(8px)",
+          borderBottom: "1px solid var(--border)",
+        }}>
+          <div style={{
+            maxWidth: "var(--content-max)", margin: "0 auto",
+            padding: "14px var(--gutter)",
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+          }}>
+            <button className="case-study-back" onClick={onClose} style={{ marginBottom: 0 }}>
+              <span className="case-study-back-arrow">←</span>
+              Ko's Portfolio
+            </button>
+            <div className="cs-nav-links">
+              <a href="#cs-context">Context</a>
+              <a href="#cs-problem">Problem</a>
+              <a href="#cs-approach">Approach</a>
+              <a href="#cs-results">Results</a>
+              <a href="#cs-reflections">Reflections</a>
+            </div>
+          </div>
+        </div>
+
+        {/* Hero */}
+        <div style={{ position: "relative", overflow: "hidden", borderBottom: "1px solid var(--border)" }}>
+          {/* big background word */}
+          <div style={{
+            position: "absolute", right: "-10px", top: "60px",
+            fontFamily: "var(--sans)", fontWeight: 700,
+            fontSize: "clamp(120px, 22vw, 280px)",
+            color: "var(--bg-warm)", lineHeight: 1,
+            userSelect: "none", pointerEvents: "none", letterSpacing: "-0.04em",
+          }}>PMC</div>
+
+          <div className="wrap" style={{ position: "relative", zIndex: 2, paddingTop: "72px", paddingBottom: "60px" }}>
+            {/* Chips */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 28 }}>
+              {[
+                { label: "0 → 1",                bg: "var(--gold-pale)",  color: "var(--gold)",    border: "var(--gold-dim)" },
+                { label: "Community Building",    bg: "#EEF5EE",           color: "#4A7A58",         border: "#B8D4B8" },
+                { label: "Industry Partnerships", bg: "#F5F0E8",           color: "#7A6030",         border: "#C8B880" },
+                { label: "UW-Madison · 2024–25",  bg: "var(--bg-warm)",    color: "var(--text-mid)", border: "var(--border-mid)" },
+              ].map(c => (
+                <span key={c.label} style={{
+                  fontFamily: "var(--sans)", fontSize: "9px", letterSpacing: "0.14em",
+                  textTransform: "uppercase", padding: "5px 12px",
+                  background: c.bg, color: c.color, border: `1px solid ${c.border}`,
+                  fontWeight: 500,
+                }}>{c.label}</span>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 10, letterSpacing: "0.14em", color: "var(--text-dim)", textTransform: "uppercase", marginBottom: 16 }}>
+              UW-Madison Product Management Club · Ko, Founder & President
+            </div>
+            <h1 style={{
+              fontFamily: "var(--serif)", fontSize: "clamp(30px, 4.5vw, 50px)",
+              fontWeight: 400, color: "var(--text)", letterSpacing: "-0.01em",
+              lineHeight: 1.12, marginBottom: 22, maxWidth: 680,
+            }}>
+              Building a PM Learning Community from Scratch at a University with None
+            </h1>
+            <p style={{
+              fontFamily: "var(--serif)", fontSize: 17, fontStyle: "italic",
+              color: "var(--text-mid)", lineHeight: 1.78, maxWidth: 580, marginBottom: 44,
+            }}>
+              UW-Madison had no dedicated space for students to learn product management. I built one — from a blank org charter to a structured curriculum, a flagship industry competition, and a community of 35+ engaged members in under a year.
+            </p>
+
+            {/* Vitals strip */}
+            <div style={{ display: "flex", borderTop: "1px solid var(--border-mid)", borderBottom: "1px solid var(--border-mid)" }}>
+              {[
+                { label: "My Role",         val: "Founder & President" },
+                { label: "Timeline",        val: "Fall 2024 – Present" },
+                { label: "Scope",           val: "0 → active club" },
+                { label: "Key Partnership", val: "CODAWorx (SaaS)" },
+                { label: "Members Reached", val: "35+ engaged" },
+              ].map((v, i) => (
+                <div key={v.label} style={{
+                  flex: 1, padding: "18px 0",
+                  borderRight: i < 4 ? "1px solid var(--border)" : "none",
+                  paddingLeft: i > 0 ? 20 : 0,
+                }}>
+                  <div style={{ fontSize: 8, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text-ghost)", marginBottom: 5, fontWeight: 500 }}>{v.label}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text)", lineHeight: 1.3 }}>{v.val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ── SECTION 01 ── */}
+        <div className="wrap" id="cs-context">
+          <div className="cs-section" style={{ borderTop: "none" }}>
+            <div className="cs-heading">
+              <span className="cs-num">01</span>
+              <span className="cs-slash">/</span>
+              <span className="cs-title">Context & Background</span>
+            </div>
+            <div className="cs-body">
+              <div className="cs-prose">
+                <p>I came to UW-Madison with a strong interest in product management but quickly ran into a wall: there was <strong>nowhere on campus to learn it</strong>. Other disciplines had clubs, case competitions, and industry mentors. PM had nothing. Students interested in breaking into product were left to figure it out alone — YouTube videos, cold emails, and hoping their resume stood out.</p>
+                <p>Rather than waiting for something to exist, I decided to build it. In Fall 2024, I founded the UW-Madison Product Management Club (PMC) — not as a social group, but as a structured learning organization with a real curriculum, real industry exposure, and real stakes for members who wanted to break into PM.</p>
+                <p>The challenge wasn't just building a club. It was building something students would <em>actually show up for</em> — in an environment already crowded with competing clubs, consulting orgs, and case competitions pulling at the same ambitious students.</p>
+              </div>
+              <div className="cs-sidebar">
+                <div className="cs-card">
+                  <div className="cs-card-label">Starting Point</div>
+                  <ul>
+                    <li>No existing PM club at UW-Madison</li>
+                    <li>No budget, no members, no name recognition</li>
+                    <li>No industry contacts established</li>
+                    <li>Competitive campus club landscape</li>
+                  </ul>
+                </div>
+                <div className="cs-card">
+                  <div className="cs-card-label">What I Owned</div>
+                  <ul>
+                    <li><strong>Everything</strong> — vision, strategy, ops</li>
+                    <li>Recruitment & membership pipeline</li>
+                    <li>Curriculum & syllabus design</li>
+                    <li>All external partnerships</li>
+                    <li>Exec board hiring (3 members)</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── SECTION 02 ── */}
+        <div className="wrap" id="cs-problem">
+          <div className="cs-section">
+            <div className="cs-heading">
+              <span className="cs-num">02</span>
+              <span className="cs-slash">/</span>
+              <span className="cs-title">Defining the Problem</span>
+            </div>
+            <div className="cs-body">
+              <div className="cs-prose">
+                <p>Before building anything, I spent time understanding what students actually needed. I talked to peers who had tried to break into PM, looked at what existing orgs on campus offered, and studied what other university PM clubs were doing well. Three distinct gaps emerged.</p>
+              </div>
+              <div className="cs-sidebar">
+                <div className="cs-card">
+                  <div className="cs-card-label">Key Insight</div>
+                  <ul>
+                    <li>Students weren't short on motivation — they were short on <strong>structured pathways</strong></li>
+                    <li>Existing campus resources rewarded networking over skill-building</li>
+                    <li>Real industry exposure was the differentiating factor other clubs lacked</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* 3-col gap grid */}
+            <div className="cs-card-grid">
+              {[
+                { icon: "📚", title: "No Structured Learning", body: "Students had no frameworks, no vocab, no practice with the core PM toolkit — discovery, PRDs, prioritization. Everyone was starting from zero, alone." },
+                { icon: "🤝", title: "No Industry Access",     body: "No pipeline to actual PMs or product companies. Students couldn't get feedback on their thinking or see what real PM work looked like." },
+                { icon: "🎯", title: "No Portfolio-Building",  body: "Unlike consulting clubs with case comps or engineering orgs with hackathons, aspiring PMs had no structured way to build something they could point to." },
+              ].map(c => (
+                <div key={c.title} className="cs-grid-card">
+                  <div className="cs-grid-card-icon">{c.icon}</div>
+                  <div className="cs-grid-card-title">{c.title}</div>
+                  <div className="cs-grid-card-body">{c.body}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="cs-callout" style={{ marginTop: 32 }}>
+              <div className="cs-callout-label">The Core Problem Statement</div>
+              <p className="cs-callout-text">UW-Madison students interested in product management have no structured on-campus path to develop PM skills, access industry mentorship, or build a portfolio — leaving them at a systematic disadvantage compared to peers at schools with established PM programs.</p>
+            </div>
+
+            <p style={{ fontSize: 15, color: "var(--text-mid)", lineHeight: 1.85, maxWidth: 640, marginTop: 24 }}>
+              This framing mattered. It meant the club couldn't just be a networking org or a speaker series — it needed to solve all three gaps simultaneously. The design constraint was: <strong style={{ color: "var(--text)", fontWeight: 500 }}>every initiative had to address at least two of the three gaps at once.</strong>
+            </p>
+
+            <div className="cs-insights">
+              {[
+                { n: "1", title: "Students needed reps, not lectures", body: "Talking about PM frameworks in a passive setting wouldn't move the needle. Students needed to practice the actual work — diagnosing problems, writing specs, presenting solutions — to build real confidence and portfolio artifacts." },
+                { n: "2", title: "Industry partnerships were the differentiator", body: "Any club can run workshops. The thing that would set PMC apart was a real company, a real problem, and real stakes. That meant I needed to build an industry relationship before the club had any credibility." },
+                { n: "3", title: "The bar for 'engaged' had to be high", body: "A lot of campus clubs inflate membership numbers with sign-up lists. I defined success as active participation — showing up to workshops, doing the work, completing the competition. A quiet Slack join wasn't a win." },
+              ].map(i => (
+                <div key={i.n} className="cs-ins">
+                  <div className="cs-ins-n">{i.n}</div>
+                  <div>
+                    <div className="cs-ins-title">{i.title}</div>
+                    <p className="cs-ins-body">{i.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ── SECTION 03 ── */}
+        <div className="wrap" id="cs-approach">
+          <div className="cs-section">
+            <div className="cs-heading">
+              <span className="cs-num">03</span>
+              <span className="cs-slash">/</span>
+              <span className="cs-title">Approach & Execution</span>
+            </div>
+            <div className="cs-body" style={{ marginBottom: 36 }}>
+              <div className="cs-prose">
+                <p>I mapped out three structural pillars the club needed to function well: a curriculum that built real skills, an industry partnership that created real stakes, and an internal operating system that didn't depend entirely on me. Each was a distinct initiative with its own tradeoffs.</p>
+              </div>
+              <div className="cs-sidebar" />
+            </div>
+
+            {/* Artifact */}
+            <div className="cs-artifact">
+              <div className="cs-artifact-top">
+                <span className="cs-artifact-name">PMC Founding Strategy Doc (excerpt)</span>
+                <span className="cs-artifact-date">Sep 2024</span>
+              </div>
+              <div className="cs-artifact-body">{`North Star: PMC members should leave with something real — a framework they've practiced, a competition they've competed in, and a network they've started building.
+
+Pillar 1 — Curriculum: Build a semester-long syllabus grounded in actual PM methodology (discovery, problem framing, PRDs, working with design/eng, roadmapping). Not slides. Active workshops.
+
+Pillar 2 — Industry Partnership: Secure at least one company partner in Year 1 who will offer a real problem, real feedback, and a meaningful incentive for winners. Internship >> certificate.
+
+Pillar 3 — Ops: Build an exec board of 3 so the club doesn't collapse if I'm unavailable. Establish application process, Notion wiki, and recurring meeting cadence before recruiting opens.
+
+Success by end of Year 1: 30+ engaged members, 1 flagship competition completed, curriculum documented and repeatable.`}</div>
+            </div>
+
+            {/* Decision table */}
+            <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text)", margin: "40px 0 16px" }}>Key Decisions & Tradeoffs</div>
+            <div className="cs-decision">
+              <div className="cs-decision-header">
+                <div>Decision Area</div><div>What I Chose</div><div>What I Rejected</div>
+              </div>
+              {[
+                {
+                  area: "Membership model", sub: "Open to anyone or application-gated?",
+                  yes: "Open recruitment with a high-engagement expectation set upfront. Lower barrier, but clear commitment required for competition teams.",
+                  no:  "Selective application process like consulting clubs. Too high a barrier for a brand-new org with no track record — would have killed early momentum.",
+                },
+                {
+                  area: "Competition format", sub: "Internal case comp vs. real company partnership?",
+                  yes: "Real company (CODAWorx). Harder to secure, longer to design, but gives members a genuine artifact and a real relationship. The internship prize made it real.",
+                  no:  "Internal fictional prompt. Easier to run, but hollow — nothing a member could point to as 'I solved a real company's problem.'",
+                },
+                {
+                  area: "Workshop design", sub: "Passive speaker panels vs. active skill-building?",
+                  yes: "Active workshops with real deliverables — members practice writing problem statements, doing discovery, building roadmaps. Designed with Troy and Sebastian from CODAWorx.",
+                  no:  "Speaker panels and networking events. Easy to run, but low-skill-building ROI. Members leave inspired but not more capable.",
+                },
+              ].map(d => (
+                <div key={d.area} className="cs-decision-row">
+                  <div className="cs-decision-cell">
+                    <div className="cs-decision-title">{d.area}</div>
+                    <div className="cs-decision-body">{d.sub}</div>
+                  </div>
+                  <div className="cs-decision-cell">
+                    <div className="cs-decision-body">{d.yes}</div>
+                    <span className="cs-badge cs-badge-yes">✓ Chosen</span>
+                  </div>
+                  <div className="cs-decision-cell">
+                    <div className="cs-decision-body">{d.no}</div>
+                    <span className="cs-badge cs-badge-no">Not chosen</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="cs-callout neutral" style={{ marginTop: 32 }}>
+              <div className="cs-callout-label">On securing CODAWorx</div>
+              <p className="cs-callout-text">Landing CODAWorx as our first partner was the hardest part. I cold-reached their team, pitched a structured 3-workshop format leading to team presentations, and made the internship prize the centerpiece. They said yes because the format respected their team's time — one cohesive engagement, not ongoing asks.</p>
+            </div>
+
+            {/* Timeline */}
+            <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text)", margin: "40px 0 20px" }}>Execution Timeline</div>
+            <div className="cs-tl">
+              <div className="cs-tl-line" />
+              {[
+                { when: "Summer 2024", title: "Founding & Structure", body: "Filed org charter, drafted founding strategy doc, designed the curriculum syllabus, began outreach to potential industry partners. Built the Notion workspace before anyone else joined.", done: true },
+                { when: "Fall 2024 — Weeks 1–3", title: "Recruitment & Exec Board", body: "Ran first recruitment cycle. Hired 3 exec board members through an interview process. Set the membership standard: open to join, but active participation required to stay on competition teams.", done: true },
+                { when: "Fall 2024 — Weeks 4–8", title: "Curriculum & Workshop Series", body: "Ran the core PM curriculum — 3 workshops covering discovery & problem framing, writing PRDs, and presenting solutions to stakeholders. Designed in partnership with Troy Gates (COO, CODAWorx) and Sebastian Norback (former PM, CODAWorx).", done: true },
+                { when: "Fall 2024 — Weeks 9–12", title: "CODAWorx Case Competition", body: "Teams presented solutions to a real CODAWorx product challenge. Judged by Troy and Sebastian. Winning team received an internship opportunity. Over 35 students participated across the workshop + competition arc.", done: true },
+                { when: "Spring 2025 (Ongoing)", title: "Cross-Club Collaboration & Year 2 Planning", body: "Planning a cross-club product development sprint with the Software Engineering Club and Design Interactive Club, structured around real PM methodology practice. Building the Year 2 partnership pipeline.", done: true },
+              ].map(t => (
+                <div key={t.when} className={`cs-tl-item ${t.done ? "done" : ""}`}>
+                  <div className="cs-tl-dot" />
+                  <div className="cs-tl-when">{t.when}</div>
+                  <div className="cs-tl-title">{t.title}</div>
+                  <p className="cs-tl-body">{t.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ── SECTION 04 ── */}
+        <div className="wrap" id="cs-results">
+          <div className="cs-section">
+            <div className="cs-heading">
+              <span className="cs-num">04</span>
+              <span className="cs-slash">/</span>
+              <span className="cs-title">Results</span>
+            </div>
+
+            <p style={{ fontSize: 15, color: "var(--text-mid)", lineHeight: 1.85, maxWidth: 640, marginBottom: 0 }}>
+              PMC went from a blank org charter to an active club with a completed flagship initiative in one semester. The numbers below reflect active engagement — not passive sign-up list inflation.
+            </p>
+
+            <div className="cs-results">
+              {[
+                { num: "35+",   label: "Students engaged across\nworkshops & competition",    alt: false },
+                { num: "3",     label: "Industry practitioners\nbrought in as partners",       alt: true  },
+                { num: "1",     label: "Real internship opportunity\ncreated for winning team", alt: true  },
+                { num: "3",     label: "Workshop sessions +\nfull competition arc",            alt: true  },
+              ].map(r => (
+                <div key={r.label} className="cs-r-tile">
+                  <div className={`cs-r-num ${r.alt ? "alt" : ""}`}>{r.num}</div>
+                  <div className="cs-r-label" style={{ whiteSpace: "pre-line" }}>{r.label}</div>
+                </div>
+              ))}
+            </div>
+
+            <table className="cs-table">
+              <thead>
+                <tr><th>Goal Set at Founding</th><th>Target</th><th>Outcome</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {[
+                  { goal: "Engaged member base",                 target: "30+",          outcome: "35+",                       status: "good", label: "✓ Exceeded" },
+                  { goal: "Flagship competition completed",       target: "1 (Year 1)",   outcome: "CODAWorx comp — done",       status: "good", label: "✓ Exceeded" },
+                  { goal: "Industry partner secured",            target: "1 real stakes", outcome: "CODAWorx + internship prize", status: "good", label: "✓ Exceeded" },
+                  { goal: "Exec board built",                    target: "2–3 members",  outcome: "3 members hired",            status: "good", label: "✓ Met"       },
+                  { goal: "Curriculum documented & repeatable",  target: "Year 1",       outcome: "Syllabus built, in progress", status: "prog", label: "⟳ In Progress"},
+                  { goal: "Cross-club collaboration",            target: "Year 2",       outcome: "Planning with SEC + DIC",    status: "prog", label: "⟳ In Progress"},
+                ].map(r => (
+                  <tr key={r.goal}>
+                    <td>{r.goal}</td>
+                    <td>{r.target}</td>
+                    <td>{r.outcome}</td>
+                    <td className={r.status}>{r.label}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="cs-callout">
+              <div className="cs-callout-label">What this actually demonstrated</div>
+              <p className="cs-callout-text">Building PMC required the same skills as building a 0→1 product: identifying a real unmet need, defining what success looked like before building anything, making tradeoffs under constraints, and shipping something real rather than waiting for it to be perfect.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── SECTION 05 ── */}
+        <div className="wrap" id="cs-reflections">
+          <div className="cs-section">
+            <div className="cs-heading">
+              <span className="cs-num">05</span>
+              <span className="cs-slash">/</span>
+              <span className="cs-title">Reflections</span>
+            </div>
+
+            <p style={{ fontSize: 15, color: "var(--text-mid)", lineHeight: 1.85, maxWidth: 640, marginBottom: 24 }}>
+              Building PMC taught me more about product thinking than I expected — because the hardest problems weren't operational, they were about user needs and prioritization. "What do students actually need from a PM club?" was a product question, and answering it wrong would have meant building something people didn't show up for.
+            </p>
+
+            <div className="cs-ref-grid">
+              {[
+                { type: "learned", label: "What I Learned", text: "The 'real stakes' frame was everything. Students engaged at a completely different level when the competition had an actual internship on the line. Incentive design isn't just for consumer apps — it applies to communities too." },
+                { type: "learned", label: "What I Learned", text: "Building the exec board before opening membership was one of the best structural calls I made. Having 3 people who owned specific areas meant the club didn't depend entirely on my bandwidth." },
+                { type: "diff",    label: "What I'd Do Differently", text: "I would define 'engagement' more precisely from day one — attendance tracking, workshop completion rates, competition submission counts. I knew engagement was strong, but I didn't instrument it well enough to have clean retrospective data." },
+                { type: "diff",    label: "What I'd Do Differently", text: "I'd start industry partnership outreach earlier — ideally the spring before the founding semester. Securing CODAWorx took longer than expected and created a time crunch for workshop design. Earlier runway = better quality." },
+              ].map((r, i) => (
+                <div key={i} className={`cs-ref-card ${r.type}`}>
+                  <div className="cs-ref-label">{r.label}</div>
+                  <p className="cs-ref-text">{r.text}</p>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginTop: 40 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text)", marginBottom: 14 }}>What This Opens Up</div>
+              <p style={{ fontSize: 15, color: "var(--text-mid)", lineHeight: 1.85, maxWidth: 640, marginBottom: 18 }}>
+                Year 2 of PMC is focused on two things: making the curriculum fully repeatable (so it doesn't live in my head), and expanding the industry partnership pipeline beyond one company. The cross-club collaboration with the Software Engineering Club and Design Interactive Club is an experiment in whether we can simulate a real product team — designer, engineer, PM — working together on a structured sprint.
+              </p>
+              <p style={{ fontSize: 15, color: "var(--text-mid)", lineHeight: 1.85, maxWidth: 640 }}>
+                Building PMC also directly shaped <strong style={{ color: "var(--text)", fontWeight: 500 }}>ClubHub</strong> — a Firebase-backed web app I started building to solve the club management problems I experienced firsthand as president. Running PMC gave me the user research for ClubHub before I wrote a single line of code.
+              </p>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            paddingTop: 48, paddingBottom: "12vh",
+            borderTop: "1px solid var(--border)",
+            flexWrap: "wrap", gap: 24,
+          }}>
+            <div>
+              <div style={{ fontSize: 11, color: "var(--text-mid)", letterSpacing: "0.06em", marginBottom: 3 }}>Ko · Product Management Club, UW-Madison</div>
+              <div style={{ fontSize: 11, color: "var(--text-dim)", letterSpacing: "0.06em" }}>Available for PM internships — Summer 2025</div>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button onClick={onClose} style={{
+                fontFamily: "var(--sans)", fontSize: 11, padding: "10px 20px",
+                background: "none", border: "1px solid var(--border)",
+                color: "var(--text-mid)", letterSpacing: "0.06em",
+                transition: "all 0.2s ease",
+              }}
+              onMouseEnter={e => { e.target.style.borderColor = "var(--border-mid)"; e.target.style.color = "var(--text)"; }}
+              onMouseLeave={e => { e.target.style.borderColor = "var(--border)"; e.target.style.color = "var(--text-mid)"; }}>
+                ← All Initiatives
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<script>
+  /* ── CURSOR ── */
+  const dot  = document.getElementById("cursor-dot");
+  const ring = document.getElementById("cursor-ring");
+  let mx=-100,my=-100,rx=-100,ry=-100;
+
+  document.addEventListener("mousemove", e => {
+    mx=e.clientX; my=e.clientY;
+    dot.style.left=mx+"px"; dot.style.top=my+"px";
+  });
+  (function track(){
+    rx+=(mx-rx)*0.11; ry+=(my-ry)*0.11;
+    ring.style.left=rx+"px"; ring.style.top=ry+"px";
+    requestAnimationFrame(track);
+  })();
+
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest(".initiative-row,.principle-row,.contact-link,a,.case-study-back");
+    document.body.classList.toggle("on-interactive", !!el);
+  });
+
+  /* ── SCROLL RAIL (tracks whichever panel is active) ── */
+  const rail = document.getElementById("scroll-rail");
+  function updateRail() {
+    const overlay = document.getElementById("case-study-overlay");
+    const scrollEl = overlay.classList.contains("open") ? overlay : window;
+    const scrollTop = overlay.classList.contains("open") ? overlay.scrollTop : window.scrollY;
+    const scrollH   = overlay.classList.contains("open") ? overlay.scrollHeight - overlay.clientHeight : document.body.scrollHeight - window.innerHeight;
+    const pct = scrollH > 0 ? (scrollTop / scrollH) * 100 : 0;
+    rail.style.height = pct + "%";
+
+    if (!overlay.classList.contains("open")) {
+      const footer = document.getElementById("hidden-footer-line");
+      if (footer && pct > 97) footer.classList.add("visible");
+    }
+  }
+
+  window.addEventListener("scroll", updateRail, { passive: true });
+  document.getElementById("case-study-overlay").addEventListener("scroll", updateRail, { passive: true });
+</script>
+</body>
+</html>
